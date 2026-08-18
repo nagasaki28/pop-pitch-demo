@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>Pop Pitch ― ローカル実行版（AI実行ベース／MRM連携前）</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<div class="app-topbar">
+  <div class="app-brand">
+    <div class="app-logo">◎</div>
+    <div class="app-name">Pop Pitch<small>MEDIA PITCHING ENGINE</small></div>
+  </div>
+  <div class="app-tagline">
+    記者に、確実に届くピッチへ。
+    <span class="build-badge" id="aiModeBadge">AIモード確認中…</span>
+  </div>
+</div>
+
+<div class="layout">
+
+  <div class="rail">
+
+    <div class="rail-card">
+      <div class="rail-label"><span class="num">0</span>対象オーディエンス</div>
+      <div class="aud-grid" id="audienceGrid"></div>
+      <div class="file-note" id="audienceNote">現在「メディア」のみ実装済み。CXO／採用候補者／代理店向けは今後追加予定（server/mediaProfiles.js参照）。</div>
+    </div>
+
+    <div class="rail-card">
+      <div class="rail-label"><span class="num">1</span>入力ドキュメント</div>
+      <div class="input-tabs">
+        <button class="input-tab active" id="tabText">✏️ テキスト入力</button>
+        <button class="input-tab" id="tabFile">📁 ファイル格納</button>
+      </div>
+
+      <div id="paneText">
+        <textarea id="inputText"></textarea>
+        <button class="sample-btn" id="sampleBtn">↺ サンプル原稿を再読み込み</button>
+      </div>
+
+      <div id="paneFile" style="display:none;">
+        <div class="drop-zone" id="dropZone">
+          <span class="big">📄</span>
+          クリックまたはドラッグ＆ドロップでファイルを格納<br>
+          <span style="font-size:10px;">対応形式：.txt / .md / .pdf / .docx（サーバー側でテキスト抽出）</span>
+        </div>
+        <input type="file" id="fileInput" accept=".txt,.md,.pdf,.docx">
+        <div class="file-chip" id="fileChip">
+          <span>📄</span><span class="nm" id="fileChipName"></span><span class="x" id="fileChipRemove">✕</span>
+        </div>
+        <div class="file-note" id="fileUploadNote">アップロード後、サーバー側で本文を抽出しテキスト入力欄へ反映します。</div>
+      </div>
+    </div>
+
+    <div class="rail-card">
+      <div class="rail-label"><span class="num">2</span>配信先メディアを選択</div>
+      <div class="outlet-list" id="outletList"></div>
+      <button class="sample-btn" id="addMediaBtn" style="margin-top:9px;">＋ メディアを追加（任意の媒体名でOK）</button>
+      <div id="addMediaForm" style="display:none; margin-top:10px;">
+        <input type="text" id="newMediaName" placeholder="媒体名（例：東洋経済オンライン）" style="width:100%; margin-bottom:6px; padding:8px 10px; border:1.5px solid var(--line); border-radius:8px; font-size:11.5px; font-family:inherit;">
+        <input type="text" id="newMediaSegment" placeholder="担当分野（例：経営・テクノロジー）" style="width:100%; margin-bottom:6px; padding:8px 10px; border:1.5px solid var(--line); border-radius:8px; font-size:11.5px; font-family:inherit;">
+        <input type="text" id="newMediaKeywords" placeholder="関心キーワード（カンマ区切り。例：DX,製造業,経営）" style="width:100%; margin-bottom:8px; padding:8px 10px; border:1.5px solid var(--line); border-radius:8px; font-size:11.5px; font-family:inherit;">
+        <div style="display:flex; gap:6px;">
+          <button class="sample-btn" id="addMediaSubmit" style="margin-top:0; background:var(--red); color:#fff;">追加してこのメディアで実行</button>
+          <button class="sample-btn" id="addMediaCancel" style="margin-top:0;">取消</button>
+        </div>
+        <div class="file-note" id="addMediaNote">キーワード未入力でも追加できますが、アングル分析・独自性チェックの精度は下がります（過去記事データが無いため）。MRM本番連携後は、ここが全メディアDBからの選択に置き換わる想定です。</div>
+      </div>
+    </div>
+
+    <div class="rail-card">
+      <div class="rail-label"><span class="num">3</span>バディ・パイプライン（実行中）</div>
+      <div class="pipeline-mini">
+        <div class="pm-step" data-step="1"><div class="pm-circle">①</div><div class="pm-label">MRM<br>Intelligence</div></div>
+        <div class="pm-line"></div>
+        <div class="pm-step" data-step="2"><div class="pm-circle">②</div><div class="pm-label">Decode</div></div>
+        <div class="pm-line"></div>
+        <div class="pm-step" data-step="3"><div class="pm-circle">③</div><div class="pm-label">Originality<br>Guard</div></div>
+        <div class="pm-line"></div>
+        <div class="pm-step" data-step="4"><div class="pm-circle">④</div><div class="pm-label">Format<br>Builder</div></div>
+      </div>
+      <div class="file-note" id="pipelineStatus" style="margin-top:9px;"></div>
+    </div>
+
+    <div class="rail-card">
+      <div class="rail-label"><span class="num">4</span>処理ログ（各バディの実際の応答）</div>
+      <div id="procLog"></div>
+    </div>
+
+  </div>
+
+  <div class="browser-mock">
+    <div class="browser-chrome">
+      <div class="traffic"><span class="r"></span><span class="y"></span><span class="g"></span></div>
+      <div class="addr-bar" id="addrBar">poppitch.ptc-japan.pitch/media/monoist/pitch</div>
+      <button class="sample-btn" id="proposalBtn" style="margin:0 0 0 8px; white-space:nowrap;">📄 企画書PDFを作成</button>
+    </div>
+
+    <div class="format-tabs" id="formatTabs"></div>
+
+    <div class="format-panel active" id="panel-pitch">
+      <div class="pitch-hero">
+        <div class="hero-top-row">
+          <div class="pitch-eyebrow"><span class="sq"></span><span id="eyebrowText"></span></div>
+          <div class="placement-badge" id="placementBadge"></div>
+        </div>
+        <div class="decode-strip"><span class="lbl">DECODE</span><span id="decodeText"></span></div>
+        <div class="pitch-headline fade" id="headline"></div>
+        <div class="pitch-sub" id="sub"></div>
+      </div>
+      <div class="pitch-body">
+        <div class="mrm-insight-card">
+          <div class="h">MRM INSIGHT（① MRM Intelligence Buddy の判定理由）</div>
+          <div class="body" id="mrmNote"></div>
+        </div>
+        <div class="sim-card">
+          <div class="h">Originality Guard の判定（③ 過去記事との類似度チェック）</div>
+          <div id="simRows"></div>
+        </div>
+      </div>
+      <div class="footnote" id="pitchFootnote"></div>
+    </div>
+
+    <div class="format-panel" id="panel-newsletter">
+      <div class="nl-wrap">
+        <div class="nl-card">
+          <div class="nl-topbar"><span>From: ビルコム広報事務局</span><span id="nlTo"></span></div>
+          <div class="nl-subject" id="nlSubject"></div>
+          <div class="nl-preview" id="nlPreview"></div>
+          <div class="nl-body" id="nlBody"></div>
+          <div class="nl-cta"><a href="#" id="downloadBtn">資料一式をダウンロード ＞</a></div>
+          <div class="nl-foot">本メールはPTCジャパン株式会社の広報窓口（ビルコム株式会社）よりお送りしています。</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="format-panel" id="panel-video">
+      <div class="vid-wrap">
+        <div>
+          <div class="vid-player">
+            <div class="grad"></div>
+            <div class="vid-play"></div>
+            <div class="vid-caption" id="vidCaption"></div>
+            <div class="vid-duration" id="vidDuration"></div>
+          </div>
+          <div class="vid-format-note" id="vidNote"></div>
+        </div>
+        <div class="script-card">
+          <div class="h">台本（自動生成） ― ④ Format Builder Buddy 出力</div>
+          <div id="scriptLines"></div>
+        </div>
+        <div class="script-card" style="margin-top:12px;">
+          <div class="h" style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+            <span>Gemini（Veo）用 動画生成プロンプト</span>
+            <button class="sample-btn" id="copyVideoPromptBtn" style="margin:0; white-space:nowrap;">📋 コピー</button>
+          </div>
+          <div id="videoPromptText" style="white-space:pre-wrap; font-size:11.5px; line-height:1.6;"></div>
+          <div class="file-note" style="margin-top:8px;">
+            コピーして <a href="https://gemini.google.com" target="_blank" rel="noopener">gemini.google.com</a>（Veo対応プラン）に貼り付けると、実際の動画を生成できます。
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: pop-pitch-demo
+    env: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    envVars:
+      - key: NODE_VERSION
+        value: 20
+    # ANTHROPIC_API_KEY はあえて設定しません。
+    # 未設定のままにしておくことで、全員が自由に触ってもコストが一切かからない
+    # 「ダミーAIモード」でこのデモが動作します。
